@@ -1,0 +1,80 @@
+# FrostBite alerts for Home Assistant.
+# Copy to /config/packages/ (see the README) and restart Home Assistant.
+#
+# Edit the one notify action in script.frostbite_notify to point at your phone,
+# e.g. notify.mobile_app_<your_phone>. Every alert goes through that script.
+# If your entity IDs differ from sensor.frostbite_temperature, edit them below.
+
+script:
+  frostbite_notify:
+    alias: "FrostBite: send alert"
+    mode: queued
+    fields:
+      title:
+        description: Notification title
+      message:
+        description: Notification text
+    sequence:
+      - action: notify.notify  # change to notify.mobile_app_<your_phone>
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+
+automation:
+  - id: frostbite_too_warm
+    alias: "FrostBite: freezer too warm"
+    description: Above -10 °C for 15 minutes. The delay rides out the lid being opened.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.frostbite_temperature
+        above: -10
+        for: "00:15:00"
+    actions:
+      - action: script.frostbite_notify
+        data:
+          title: "🥶 FrostBite: freezer is warming up!"
+          message: >-
+            The chest freezer is at {{ states('sensor.frostbite_temperature') }} °C.
+            Check the lid and the power.
+
+  - id: frostbite_cold_again
+    alias: "FrostBite: freezer back to normal"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.frostbite_temperature
+        below: -15
+        for: "00:10:00"
+    conditions:
+      # Only after a too-warm alert has fired, so it doesn't send on every restart.
+      - condition: template
+        value_template: >-
+          {{ state_attr('automation.frostbite_freezer_too_warm', 'last_triggered') is not none
+             and (state_attr('automation.frostbite_freezer_back_to_normal', 'last_triggered') is none
+                  or state_attr('automation.frostbite_freezer_too_warm', 'last_triggered')
+                     > state_attr('automation.frostbite_freezer_back_to_normal', 'last_triggered')) }}
+    actions:
+      - action: script.frostbite_notify
+        data:
+          title: "FrostBite: all clear"
+          message: "The chest freezer is back down to {{ states('sensor.frostbite_temperature') }} °C."
+
+  - id: frostbite_offline
+    alias: "FrostBite: monitor offline"
+    description: >-
+      The Pi stopped reporting for 10 minutes. On the same circuit as the freezer,
+      this can mean a power cut or a tripped breaker.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.frostbite_temperature
+        to: "unavailable"
+        for: "00:10:00"
+    actions:
+      - action: script.frostbite_notify
+        data:
+          title: "FrostBite: monitor offline"
+          message: >-
+            No readings from the freezer monitor for 10 minutes.
+            The power, Wi-Fi or sensor may be down.

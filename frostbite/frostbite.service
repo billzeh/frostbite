@@ -1,0 +1,17 @@
+[Unit]
+Description=FrostBite freezer monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Change User and the paths if your Pi login isn't "bill".
+User=bill
+WorkingDirectory=/home/bill/frostbite
+EnvironmentFile=/home/bill/frostbite/frostbite.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/bill/frostbite/frostbite.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

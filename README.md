@@ -2,7 +2,7 @@
 
 A Raspberry Pi that keeps an eye on a chest freezer. A DHT22 sensor inside the freezer reports temperature and humidity to Home Assistant over MQTT, and Home Assistant sends an alert if the freezer warms up or the monitor goes quiet.
 
-**Status: Software written, hardware not set up yet.**
+**Status: Running on a Pi 3 B+ and reporting to Home Assistant, with alerts set up. Still to do: dashboard card, and installing the sensor in the freezer.**
 
 ---
 
